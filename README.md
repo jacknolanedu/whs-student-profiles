@@ -1,0 +1,44 @@
+# WHS Student Profiles
+
+Upload **any** CSV file. The program **reads the file only** — it does not use fixed categories or keywords. It infers columns and values from your CSV, builds a profile and graphs from that, so staff can search students and case manage with full context.
+
+## How it works
+
+1. **Upload a CSV** – First row = headers. One column is used as the student name (first column, or a header containing "name" / "student" / "learner").
+2. **Schema from your data** – The app looks at your columns and values:
+   - **Date column**: A header like "date" / "time" / "when", or a column where most values look like dates.
+   - **Categorical columns**: Columns with a small number of distinct text values (e.g. type, outcome, category). Used for bar charts and grouping.
+   - **Primary category**: One categorical column (e.g. "Type", "Category", "Behaviour") is used to group records into cards. If none is obvious, the first suitable column is used.
+3. **Search a student** – Type the student’s name and click to open their profile.
+4. **Profile (built from your CSV)**:
+   - **Summary charts** – Bar charts using **your column names and values** (no fixed list). One chart per chosen categorical column.
+   - **By [column]** – Records grouped by the primary category’s **actual values**. Each card shows the full row (every column) for that group.
+   - **Trend over time** – Record count by time period, if a date-like column was found.
+   - **All records** – Full table with **every column** from your CSV for case management.
+
+Different CSVs produce different profiles: different columns, different chart labels, and different groupings — all from the file you upload.
+
+## CSV format
+
+- **First row** = headers (column names).
+- **Student column** – First column, or a header containing "name", "student", "learner", or "pupil". Rows with the same value here are treated as one student.
+- **Any other columns** – All are kept and shown in the profile.
+
+### WHS Chronicle-style CSV (example columns)
+
+The app recognises CSVs that use columns like:
+
+- **Form Group**, **Student Name**, **Display Code**, **Gender**, **Year Level**, **House**, **King**, **Campus**
+- **ChronicleItemTypeTextBox** – used for grouping and bar charts (chronicle type)
+- **RecordedTimeStamp**, **OccuredTimestamp** – used for trend over time and sorting
+- **ParentId**, **Overview**, **Details**, **Original Publisher**, **Rating**, **EntryId**, **GroupAcitvity Name**
+
+All of these are included in the breakdown cards and the "All records" table. The program picks **Student Name** as the student, **RecordedTimeStamp** or **OccuredTimestamp** as the date, and **ChronicleItemTypeTextBox** as the main category for charts and grouping. Other columns are still detected automatically if your file uses different names.
+
+## How to run
+
+1. Open the folder `whs-student-profiles`.
+2. Open `index.html` in a browser.
+3. Upload a CSV, then search and select a student to view their profile and trends.
+
+Data stays in your browser and is not sent elsewhere.

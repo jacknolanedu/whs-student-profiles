@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WHS Student Profiles</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    .operational-data-block {
+      margin-top: 1.5rem;
+      padding-top: 1.25rem;
+      border-top: 1px solid var(--border);
+    }
+    .operational-data-block .section-title { margin: 0; }
+    #operational-panel-wandering .tracking-tier-matrix { margin-top: 0.5rem; }
+    #profile-card .tracking-counter-btn,
+    #profile-card [data-tracking-display-metric],
+    #profile-card [data-tracking-metric] { display: none !important; }
+    .operational-data-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: 0.75rem;
+    }
+    .operational-data-header .section-title { margin: 0; }
+    .operational-reset-btn {
+      padding: 0.45rem 0.85rem;
+      font: inherit;
+      font-size: 0.85rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--navy);
+      cursor: pointer;
+    }
+    .operational-reset-btn:hover { background: var(--bg); }
+    .operational-data-tabs { margin-bottom: 1rem; }
+    .operational-tab-panel[hidden] { display: none !important; }
+    .tracking-tier-matrix {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+    .tracking-tier-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 1rem 1.1rem;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+    }
+    .tracking-tier-row.tier-1 { background: rgba(46, 125, 50, 0.08); border-color: rgba(46, 125, 50, 0.22); }
+    .tracking-tier-row.tier-2 { background: rgba(245, 124, 0, 0.1); border-color: rgba(245, 124, 0, 0.24); }
+    .tracking-tier-row.tier-3 { background: rgba(198, 40, 40, 0.08); border-color: rgba(198, 40, 40, 0.2); }
+    .tracking-tier-row.tier-4 { background: rgba(106, 27, 154, 0.1); border-color: rgba(106, 27, 154, 0.22); }
+    .tracking-tier-label {
+      display: block;
+      font-weight: 700;
+      color: var(--navy);
+      margin-bottom: 0.25rem;
+    }
+    .tracking-tier-desc {
+      margin: 0;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      max-width: 42rem;
+    }
+    .tracking-tier-counter {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      flex-shrink: 0;
+    }
+    .tracking-counter-btn {
+      width: 2.25rem;
+      height: 2.25rem;
+      padding: 0;
+      font: inherit;
+      font-size: 1.15rem;
+      font-weight: 700;
+      line-height: 1;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--navy);
+      cursor: pointer;
+    }
+    .tracking-counter-btn:hover { background: var(--bg); }
+    .tracking-counter-value {
+      min-width: 2rem;
+      text-align: center;
+      font-weight: 700;
+      font-size: 1.1rem;
+      color: var(--navy);
+    }
+    #behaviour-summary-section .chart-block-overall .chart-wrap {
+      height: clamp(260px, 36vh, 360px);
+      max-height: 360px;
+    }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="header-inner">
+      <h1 class="logo">WHS Student Profiles</h1>
+      <p class="tagline">Select behaviour and/or attendance data files — profiles and tier summaries from your data</p>
+    </div>
+  </header>
+
+  <nav class="scope-navigation" aria-label="School scope navigation">
+    <div id="breadcrumbs" class="scope-breadcrumbs">
+      <span class="breadcrumb-item breadcrumb-current">Whole School</span>
+    </div>
+    <div class="scope-controls">
+      <select id="select-year-level" aria-label="Year level">
+        <option value="">All years</option>
+      </select>
+      <select id="select-class" aria-label="Form group">
+        <option value="">All classes</option>
+      </select>
+      <div class="time-filters" role="group" aria-label="Time frame filters">
+        <label class="time-filter-label" for="select-term">Term</label>
+        <select id="select-term" aria-label="Filter by school term">
+          <option value="">All Year</option>
+          <option value="1">Term 1</option>
+          <option value="2">Term 2</option>
+          <option value="3">Term 3</option>
+          <option value="4">Term 4</option>
+        </select>
+        <label class="time-filter-label" for="select-week">Week</label>
+        <select id="select-week" aria-label="Filter by school week">
+          <option value="">All Weeks</option>
+          <option value="1">Week 1</option>
+          <option value="2">Week 2</option>
+          <option value="3">Week 3</option>
+          <option value="4">Week 4</option>
+          <option value="5">Week 5</option>
+          <option value="6">Week 6</option>
+          <option value="7">Week 7</option>
+          <option value="8">Week 8</option>
+          <option value="9">Week 9</option>
+          <option value="10">Week 10</option>
+          <option value="11">Week 11</option>
+        </select>
+      </div>
+    </div>
+  </nav>
+
+  <main class="main">
+    <aside class="sidebar">
+      <div class="upload-zones">
+        <div class="upload-zone" id="upload-zone-behaviour">
+          <input type="file" id="file-input-behaviour" accept=".csv" aria-label="Select Behaviour data file" hidden>
+          <label for="file-input-behaviour" class="upload-label">
+            <span class="upload-icon" aria-hidden="true">📄</span>
+            <span class="upload-text">Behaviour data file</span>
+            <span class="upload-hint">.csv</span>
+          </label>
+        </div>
+        <div class="upload-zone" id="upload-zone-attendance">
+          <input type="file" id="file-input-attendance" accept=".csv" aria-label="Select Attendance data file" hidden>
+          <label for="file-input-attendance" class="upload-label">
+            <span class="upload-icon" aria-hidden="true">📋</span>
+            <span class="upload-text">Attendance data file</span>
+            <span class="upload-hint">.csv</span>
+          </label>
+        </div>
+      </div>
+      <p class="upload-status" id="upload-status-behaviour" aria-live="polite"></p>
+      <p class="upload-status" id="upload-status-attendance" aria-live="polite"></p>
+
+      <div class="search-box">
+        <input type="search" id="search" placeholder="Search by student name..." aria-label="Search students" disabled>
+      </div>
+      <nav class="student-list" id="student-list" role="list">
+        <div class="list-placeholder">Select a behaviour and/or attendance data file to see students.</div>
+      </nav>
+    </aside>
+
+    <section class="profile-view" id="profile-view">
+      <div class="view-toggle hidden" id="view-toggle" role="tablist" aria-label="Dashboard views">
+        <button type="button" class="view-toggle-btn" role="tab" aria-selected="true" data-view="dashboard" id="view-dashboard">Dashboard Summary</button>
+        <button type="button" class="view-toggle-btn" role="tab" aria-selected="false" data-view="action-centre" id="view-action-centre">Action Centre</button>
+        <button type="button" class="view-toggle-btn" role="tab" aria-selected="false" data-view="homeroom-comparison" id="view-homeroom-comparison">Homeroom Leaderboard</button>
+        <button type="button" class="view-toggle-btn" role="tab" aria-selected="false" data-view="behaviour" id="view-behaviour">Behavioural Analysis</button>
+        <button type="button" class="view-toggle-btn" role="tab" aria-selected="false" data-view="positive" id="view-positive">Positive Recognition</button>
+        <button type="button" class="view-toggle-btn" role="tab" aria-selected="false" data-view="wandering" id="view-wandering">Wandering Tiers</button>
+        <button type="button" class="view-toggle-btn" role="tab" aria-selected="false" data-view="attendance" id="view-attendance">Attendance Tiers</button>
+        <button type="button" class="view-toggle-btn" role="tab" aria-selected="false" data-view="suspensions-hub" id="view-suspensions-hub">Suspension Tracker</button>
+        <button type="button" class="view-toggle-btn" role="tab" aria-selected="false" data-view="individual" id="view-individual">Individual Profiles</button>
+      </div>
+
+      <div class="profile-placeholder" id="profile-placeholder">
+        <h2 class="placeholder-title">How to get started</h2>
+        <p class="placeholder-intro">Upload one or both CSV files from the sidebar to see student profiles and tier summaries.</p>
+        <div class="download-guide-columns">
+          <div class="download-guide-col download-guide-col-start">
+            <div class="download-guide-card">
+              <h3 class="download-guide-card-title">1. Upload your files</h3>
+              <p class="download-guide-card-desc">Use the buttons in the left sidebar to choose your CSV files.</p>
+              <ul class="download-guide-card-list">
+                <li><strong>Behaviour data file</strong> — for profiles, behaviour summaries and trends</li>
+                <li><strong>Attendance data file</strong> — for attendance tiers and stats</li>
+              </ul>
+              <p class="download-guide-card-note">You can load one or both. Students are matched by name.</p>
+            </div>
+          </div>
+          <div class="download-guide-col">
+            <div class="download-guide-card">
+              <h3 class="download-guide-card-title">2. Behaviour file from Compass</h3>
+              <ol class="download-guide-steps">
+                <li>Compass → <strong>Organisation</strong> (9 dots) → <strong>Chronicle</strong></li>
+                <li><strong>Chronicle Reports</strong> → <strong>Detailed Report</strong></li>
+                <li>Set <strong>File Type:</strong> CSV and your date range</li>
+                <li><strong>Templates:</strong> include BEHAVIOUR – Disruptive, Unsafe, Positive Celebration, Positive Recognition; Student support group; Behaviour support plan; IEP; Parent communication; Left class without permission; Present/not present; Red out of class pass</li>
+                <li>Choose students (e.g. form group or year level)</li>
+                <li>Click <strong>Generate Report</strong></li>
+              </ol>
+            </div>
+          </div>
+          <div class="download-guide-col">
+            <div class="download-guide-card">
+              <h3 class="download-guide-card-title">3. Attendance file from Compass</h3>
+              <ol class="download-guide-steps">
+                <li>Compass → <strong>Organisation</strong> (9 dots) → <strong>Attendance</strong></li>
+                <li>Select the profile (e.g. Year 9, 9A)</li>
+                <li>Open the <strong>Attendance – BY Students</strong> tab</li>
+                <li>Click <strong>Export</strong> on the right</li>
+              </ol>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="landing-page-view" class="hidden">
+        <header class="landing-page-header">
+          <h2 class="landing-page-title">Where would you like to start?</h2>
+          <p class="landing-page-intro">Your data is loaded. Choose a path to begin exploring school-wide insights.</p>
+        </header>
+
+        <div class="landing-grid">
+          <article class="landing-card" data-landing-target="school">
+            <h3 class="landing-card-title">Whole School Overview</h3>
+            <p class="landing-card-desc">Aggregate analytics across all cohorts, year levels, and form groups.</p>
+            <button type="button" class="landing-card-btn" data-landing-action="school">Open Overview</button>
+          </article>
+
+          <article class="landing-card" data-landing-target="year">
+            <h3 class="landing-card-title">Year Level Focus</h3>
+            <p class="landing-card-desc">Drill down into specific year level trends and cohort performance.</p>
+            <label class="landing-card-label" for="landing-select-year">Quick select year</label>
+            <select id="landing-select-year" class="landing-card-select" aria-label="Quick select year level">
+              <option value="">Choose a year level…</option>
+            </select>
+            <button type="button" class="landing-card-btn" data-landing-action="year">View Year Level</button>
+          </article>
+
+          <article class="landing-card" data-landing-target="class">
+            <h3 class="landing-card-title">Class / Form Group Focus</h3>
+            <p class="landing-card-desc">Analyze specific classrooms, form groups, and their student populations.</p>
+            <label class="landing-card-label" for="landing-select-class">Quick select class</label>
+            <select id="landing-select-class" class="landing-card-select" aria-label="Quick select form group">
+              <option value="">Choose a class…</option>
+            </select>
+            <button type="button" class="landing-card-btn" data-landing-action="class">View Class</button>
+          </article>
+
+          <article class="landing-card" data-landing-target="student">
+            <h3 class="landing-card-title">Individual Student Tracking</h3>
+            <p class="landing-card-desc">Roster quick access — search and open individual student tracking profiles.</p>
+            <button type="button" class="landing-card-btn" data-landing-action="student">Browse Student Roster</button>
+          </article>
+        </div>
+      </div>
+
+      <section id="macro-dashboard-view" class="macro-dashboard hidden" aria-labelledby="macro-dashboard-title">
+        <h2 class="macro-dashboard-title" id="macro-dashboard-title">Whole School Snapshot</h2>
+        <p class="macro-dashboard-desc">Top-level KPIs for school-wide visibility before drilling into cohorts and learners.</p>
+
+        <div class="kpi-grid">
+          <article class="kpi-card">
+            <p class="kpi-label">Total Students</p>
+            <p class="kpi-value" id="kpi-total-students">--</p>
+          </article>
+          <article class="kpi-card">
+            <p class="kpi-label">Attendance Rate</p>
+            <p class="kpi-value" id="kpi-attendance-rate">--</p>
+          </article>
+          <article class="kpi-card">
+            <p class="kpi-label">Critical Incidents</p>
+            <p class="kpi-value" id="kpi-critical-incidents">--</p>
+          </article>
+        </div>
+
+        <section class="macro-year-insights" aria-labelledby="macro-year-insights-heading">
+          <h3 class="macro-section-title" id="macro-year-insights-heading">Year-Level Insights</h3>
+          <div class="macro-charts-row">
+            <article class="macro-chart-card">
+              <h4 class="macro-chart-card-title">Wandering by Year Level</h4>
+              <div class="macro-chart-wrap macro-chart-wrap--analytics">
+                <canvas id="chart-wandering-by-year" aria-label="Wandering incidents by year level"></canvas>
+              </div>
+            </article>
+            <article class="macro-chart-card">
+              <h4 class="macro-chart-card-title">Disruptive Incidents by Year Level</h4>
+              <div class="macro-chart-wrap macro-chart-wrap--analytics">
+                <canvas id="chart-disruptive-by-year" aria-label="Disruptive incidents by year level"></canvas>
+              </div>
+            </article>
+            <article class="macro-chart-card">
+              <h4 class="macro-chart-card-title">Positive Recognition by Year Level</h4>
+              <div class="macro-chart-wrap macro-chart-wrap--analytics">
+                <canvas id="chart-positive-by-year" aria-label="Positive recognition by year level"></canvas>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <div class="macro-analytics-grid" role="region" aria-label="School-wide analytics dashboard">
+          <article class="macro-analytics-panel macro-analytics-panel--cohort">
+            <header class="macro-panel-header">
+              <h3 class="macro-panel-title">Cohort distribution</h3>
+              <p class="macro-panel-desc">Students by year level within the active scope.</p>
+            </header>
+            <div class="macro-chart-wrap">
+              <canvas id="macro-chart" aria-label="Students by year level"></canvas>
+            </div>
+          </article>
+
+          <article class="macro-analytics-panel macro-analytics-panel--attendance" id="macro-attendance-trends">
+            <header class="macro-panel-header">
+              <h3 class="macro-panel-title">Attendance Day &amp; Period Analytics</h3>
+              <p class="macro-panel-desc">Absence and attendance patterns by day of week and session period.</p>
+            </header>
+            <div id="attendance-timeline-notice" class="hidden alert-info">
+              <span class="alert-icon" aria-hidden="true">ℹ️</span>
+              <p class="alert-text"><strong>Note:</strong> Attendance analytics are calculated based on the cumulative snapshot provided in the imported CSV file. Dynamic term and week slicing only applies to behavioral Chronicle logs.</p>
+            </div>
+            <div id="macro-attendance-chart-container" class="macro-chart-wrap macro-chart-wrap--analytics">
+              <canvas id="macro-attendance-trends-canvas" aria-label="Attendance day and period analytics chart"></canvas>
+            </div>
+          </article>
+
+          <article class="macro-analytics-panel macro-analytics-panel--wandering" id="macro-wandering-timeline">
+            <header class="macro-panel-header">
+              <h3 class="macro-panel-title">Wandering Timeline &amp; Peak Session Spike Analysis</h3>
+              <p class="macro-panel-desc">Wandering incidents over time with peak session identification.</p>
+            </header>
+            <div class="macro-chart-wrap macro-chart-wrap--analytics">
+              <canvas id="macro-wandering-timeline-canvas" aria-label="Wandering timeline and peak session spike chart"></canvas>
+            </div>
+          </article>
+
+          <article class="macro-analytics-panel macro-analytics-panel--ews macro-analytics-panel--full" id="ews-dashboard-panel">
+            <header class="macro-panel-header">
+              <h3 class="macro-panel-title">Early Warning System (EWS)</h3>
+              <p class="macro-panel-desc">Separate attendance and behavioural priority queues for coordinator intervention.</p>
+            </header>
+            <div class="ews-dual-grid">
+              <div id="ews-attendance-wrapper" class="ews-table-block">
+                <h4 class="ews-block-title">Attendance Priority Early Warning System</h4>
+                <div class="ews-matrix-wrap" id="ews-attendance-table-host" role="region" aria-label="Attendance priority early warning table">
+                  <p class="ews-matrix-placeholder">Attendance EWS will populate when scoped data is loaded.</p>
+                </div>
+              </div>
+              <div id="ews-behaviour-wrapper" class="ews-table-block">
+                <h4 class="ews-block-title">Behavioral &amp; Safety Early Warning System</h4>
+                <div class="ews-matrix-wrap" id="ews-behaviour-table-host" role="region" aria-label="Behavioral and safety early warning table">
+                  <p class="ews-matrix-placeholder">Behavioural EWS will populate when scoped data is loaded.</p>
+                </div>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <div class="group-summary hidden" id="action-centre-view" aria-labelledby="action-centre-title">
+        <div class="action-centre-header-row">
+          <div class="action-centre-header-copy">
+            <h2 class="group-summary-title" id="action-centre-title">Leadership Action Centre</h2>
+            <p class="section-desc">Objective status matrix for high-priority student profiles in the active scope.</p>
+          </div>
+          <button type="button" class="executive-briefing-export-btn" id="btn-export-executive-briefing">📥 Export Weekly Executive Briefing</button>
+        </div>
+        <div class="action-centre-workspace" id="action-centre-workspace">
+          <div class="table-responsive action-centre-table-wrap" id="action-centre-host" role="region" aria-label="Leadership action centre consolidated tracker">
+            <p class="ews-matrix-placeholder">Load behaviour data to populate the action centre ledger.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="group-summary hidden" id="homeroom-comparison-view" aria-labelledby="homeroom-comparison-title">
+        <h2 class="group-summary-title" id="homeroom-comparison-title">Year Level Homeroom Comparison</h2>
+        <p class="section-desc">Comparative analysis across all form groups and homerooms for the active Year Level.</p>
+
+        <div class="charts-row homeroom-charts-row">
+          <div class="chart-wrapper">
+            <h3>Positives vs. Negatives by Homeroom</h3>
+            <canvas id="chart-homeroom-balance" aria-label="Positives versus negatives by homeroom"></canvas>
+          </div>
+          <div class="chart-wrapper">
+            <h3>Wandering Spikes by Homeroom</h3>
+            <canvas id="chart-homeroom-wandering" aria-label="Wandering incidents by homeroom"></canvas>
+          </div>
+        </div>
+
+        <div class="table-responsive homeroom-matrix-wrap">
+          <h3>Homeroom Performance Overview Matrix</h3>
+          <table id="homeroom-matrix-table" class="homeroom-matrix-table">
+            <thead>
+              <tr>
+                <th class="col-name">Homeroom / Class</th>
+                <th>Total Students</th>
+                <th>Positive Points</th>
+                <th>Disruptions</th>
+                <th>Unsafe Logs</th>
+                <th>Wandering Logs</th>
+                <th>Avg Attendance</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="group-summary hidden" id="suspensions-hub-view">
+        <h2 class="group-summary-title">School Exclusion &amp; Suspension Analytics</h2>
+        <p class="section-desc">Whole-school tracking of external suspensions to monitor extreme behavior trends and compliance.</p>
+        <div class="charts-row">
+          <div class="chart-wrapper">
+            <h3>Suspension Days by Year Level</h3>
+            <canvas id="chart-suspensions-by-year" aria-label="Suspension days by year level"></canvas>
+          </div>
+          <div class="chart-wrapper">
+            <h3>Suspensions Over Time (Trend)</h3>
+            <canvas id="chart-suspensions-trend" aria-label="Suspensions over time trend"></canvas>
+          </div>
+        </div>
+        <div class="table-responsive suspensions-matrix-wrap">
+          <h3>Active External Suspensions Registry</h3>
+          <table id="suspensions-matrix-table">
+            <thead>
+              <tr>
+                <th>Student Name</th>
+                <th>Year Level</th>
+                <th>Homeroom</th>
+                <th>Suspension Incidents</th>
+                <th>Total Days Excluded</th>
+                <th>Last Suspension Date</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <article class="profile-card hidden" id="profile-card" aria-live="polite">
+        <div class="profile-header">
+          <div class="profile-avatar" id="profile-avatar"></div>
+          <div class="profile-meta">
+            <h2 id="profile-name"></h2>
+            <p class="profile-subtitle" id="profile-subtitle"></p>
+          </div>
+        </div>
+
+        <div class="student-intervention-matrix">
+          <h3>Support, Compliance &amp; Intervention Matrix</h3>
+          <div class="intervention-grid">
+            <div class="intervention-card" data-type="iep">
+              <h5>Individual Education Plan (IEP)</h5>
+              <span class="status-badge" id="stud-iep-status">None Logged</span>
+            </div>
+            <div class="intervention-card" data-type="ssg">
+              <h5>Student Support Group (SSG)</h5>
+              <span class="status-badge" id="stud-ssg-status">0 Meetings</span>
+            </div>
+            <div class="intervention-card" data-type="bsp">
+              <h5>Behaviour Support Plan (BSP)</h5>
+              <span class="status-badge" id="stud-bsp-status">None Active</span>
+            </div>
+            <div class="intervention-card" data-type="safety">
+              <h5>Safety Plan</h5>
+              <span class="status-badge" id="stud-safety-status">None Logged</span>
+            </div>
+            <div class="intervention-card" data-type="timetable">
+              <h5>Modified Timetable</h5>
+              <span class="status-badge" id="stud-timetable-status">Standard</span>
+            </div>
+            <div class="intervention-card" data-type="comms">
+              <h5>Parent Communication Logs</h5>
+              <span class="status-badge" id="stud-comms-count">0 Contacts</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="profile-section" id="behaviour-summary-section">
+          <h3 class="section-title">Summary from your student data</h3>
+          <div class="profile-metric-badge profile-metric-badge--pbis" id="pbis-ratio-gauge" role="status" aria-live="polite" aria-label="Positive-to-negative reinforcement ratio — PBIS four to one rule gauge">
+            <span class="profile-metric-badge-label">PBIS 4:1 Rule Gauge</span>
+            <span class="profile-metric-badge-value" id="pbis-ratio-gauge-value">--</span>
+            <span class="profile-metric-badge-hint" id="pbis-ratio-gauge-hint">Positive-to-negative reinforcement ratio</span>
+          </div>
+          <p class="profile-no-data-msg hidden" id="no-behaviour-msg" aria-live="polite">No behaviour data for this student.</p>
+          <div class="charts-row" id="charts-container"></div>
+        </div>
+
+        <div class="profile-section" id="heatmap-section">
+          <h3 class="section-title">When incidents occur</h3>
+          <div class="heatmap-wrap" id="heatmap-container"></div>
+        </div>
+
+        <div class="profile-section" id="disruptive-section">
+          <h3 class="section-title">Disruptive</h3>
+          <div id="disruptive-container"></div>
+        </div>
+
+        <div class="profile-section" id="unsafe-section">
+          <h3 class="section-title">Unsafe</h3>
+          <div id="unsafe-container"></div>
+        </div>
+
+        <div class="profile-section hidden" id="wandering-section" aria-label="Wandering behaviour for this student">
+          <h3 class="section-title">Wandering</h3>
+          <p class="section-desc">Deep-dive tracking for out-of-class and wandering incidents.</p>
+          <div id="wandering-container"></div>
+          <div class="profile-deep-dive profile-deep-dive--wandering" id="student-wandering-deep-dive">
+            <h4 class="subsection-title">Session timeline &amp; peak spikes</h4>
+            <div class="profile-chart-wrap">
+              <canvas id="student-wandering-timeline-chart" aria-label="Student wandering timeline and peak session analysis"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="profile-section hidden" id="student-pbis-section" aria-label="PBIS strategies for this student">
+          <h3 class="section-title">PBIS strategies (Top 3 disruptive behaviours)</h3>
+          <p class="section-desc">5 Tier 1 strategies are suggested for each behaviour based on the PBIS World Book.</p>
+          <div id="student-pbis-container" class="pbis-strategies-by-behaviour"></div>
+        </div>
+
+        <div class="profile-section profile-section-attendance hidden" id="attendance-section" aria-label="Attendance for this student">
+          <h3 class="section-title">Attendance</h3>
+          <div id="attendance-timeline-notice" class="hidden alert-info">
+            <span class="alert-icon" aria-hidden="true">ℹ️</span>
+            <p class="alert-text"><strong>Note:</strong> Attendance analytics are calculated based on the cumulative snapshot provided in the imported CSV file. Dynamic term and week slicing only applies to behavioral Chronicle logs.</p>
+          </div>
+          <div id="attendance-container"></div>
+          <div class="profile-deep-dive profile-deep-dive--attendance" id="student-absence-dow-profile">
+            <h4 class="subsection-title">Day-of-Week Absence Profile</h4>
+            <div class="profile-chart-wrap">
+              <canvas id="student-absence-dow-chart" aria-label="Day-of-week absence profile for this student"></canvas>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <div class="group-summary hidden" id="group-summary-behaviour" aria-labelledby="group-summary-behaviour-title">
+        <h2 class="group-summary-title" id="group-summary-behaviour-title">Behavioural Summary (Tier 1–4)</h2>
+        <div class="group-summary-stats" id="group-summary-stats-behaviour"></div>
+        <div class="tier-pyramids" id="tier-pyramids-behaviour"></div>
+      </div>
+
+      <div class="group-summary hidden" id="group-summary-positive" aria-labelledby="group-summary-positive-title">
+        <h2 class="group-summary-title" id="group-summary-positive-title">Positive Summary (Tier 1–4)</h2>
+        <div class="group-summary-stats" id="group-summary-stats-positive"></div>
+        <div class="tier-pyramids" id="tier-pyramids-positive"></div>
+      </div>
+
+      <div class="group-summary hidden" id="group-summary-wandering" aria-labelledby="group-summary-wandering-title">
+        <h2 class="group-summary-title" id="group-summary-wandering-title">Wandering (Tier 1–4)</h2>
+        <div class="group-summary-stats" id="group-summary-stats-wandering"></div>
+        <div class="tier-pyramids" id="tier-pyramids-wandering"></div>
+
+        <div class="operational-data-block hidden" id="operational-data-section" aria-label="Operational data collection">
+          <div class="operational-data-header">
+            <h3 class="section-title">Operational Data Collection</h3>
+            <button type="button" class="operational-reset-btn" id="btn-operational-start-over">Start Over</button>
+          </div>
+          <p class="section-desc">Session counters for tiered operational tracking. Select a student from the roster, then use the Wandering Tracking tab below. Counts are saved per student in this browser.</p>
+          <div class="operational-data-tabs view-toggle" id="operational-data-tablist" role="tablist" aria-label="Operational tracking categories">
+            <button type="button" class="view-toggle-btn operational-tab-btn" role="tab" aria-selected="false" data-operational-tab="attendance" id="operational-tab-attendance">Attendance Tracking</button>
+            <button type="button" class="view-toggle-btn operational-tab-btn" role="tab" aria-selected="false" data-operational-tab="engagement" id="operational-tab-engagement">Engagement Tracking</button>
+            <button type="button" class="view-toggle-btn operational-tab-btn" role="tab" aria-selected="true" data-operational-tab="wandering" id="operational-tab-wandering">Wandering Tracking</button>
+          </div>
+          <div class="operational-tab-panels" id="operational-tab-panels">
+            <div class="operational-tab-panel hidden" id="operational-panel-attendance" role="tabpanel" data-operational-panel="attendance" aria-labelledby="operational-tab-attendance" hidden>
+              <div class="tracking-tier-matrix" id="attendance-tier-matrix"></div>
+            </div>
+            <div class="operational-tab-panel hidden" id="operational-panel-engagement" role="tabpanel" data-operational-panel="engagement" aria-labelledby="operational-tab-engagement" hidden>
+              <div class="tracking-tier-matrix" id="engagement-tier-matrix"></div>
+            </div>
+            <div class="operational-tab-panel" id="operational-panel-wandering" role="tabpanel" data-operational-panel="wandering" aria-labelledby="operational-tab-wandering">
+              <p class="section-desc">Operational compliance metrics for out-of-class and wandering incidents.</p>
+              <div class="tracking-tier-matrix" id="wandering-tier-matrix">
+                <div class="tracking-tier-row tier-band tier-1" data-metric="wanderingMissingNow">
+                  <div class="tracking-tier-info">
+                    <span class="tracking-tier-label">Category A</span>
+                    <p class="tracking-tier-desc">Present in previous class, not present now</p>
+                  </div>
+                  <div class="tracking-tier-counter">
+                    <button type="button" class="tracking-counter-btn" data-tracking-action="decrement" data-tracking-domain="wandering" data-tracking-metric="wanderingMissingNow" aria-label="Decrease Present in previous class, not present now">−</button>
+                    <span class="tracking-counter-value" id="wandering-missing-now-count" data-tracking-display-metric="wanderingMissingNow">0</span>
+                    <button type="button" class="tracking-counter-btn" data-tracking-action="increment" data-tracking-domain="wandering" data-tracking-metric="wanderingMissingNow" aria-label="Increase Present in previous class, not present now">+</button>
+                  </div>
+                </div>
+                <div class="tracking-tier-row tier-band tier-2" data-metric="wanderingLeftClass">
+                  <div class="tracking-tier-info">
+                    <span class="tracking-tier-label">Category B</span>
+                    <p class="tracking-tier-desc">Left class without permission</p>
+                  </div>
+                  <div class="tracking-tier-counter">
+                    <button type="button" class="tracking-counter-btn" data-tracking-action="decrement" data-tracking-domain="wandering" data-tracking-metric="wanderingLeftClass" aria-label="Decrease Left class without permission">−</button>
+                    <span class="tracking-counter-value" id="wandering-left-class-count" data-tracking-display-metric="wanderingLeftClass">0</span>
+                    <button type="button" class="tracking-counter-btn" data-tracking-action="increment" data-tracking-domain="wandering" data-tracking-metric="wanderingLeftClass" aria-label="Increase Left class without permission">+</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="group-summary hidden" id="group-summary-attendance" aria-labelledby="group-summary-attendance-title">
+        <h2 class="group-summary-title" id="group-summary-attendance-title">Attendance (Tier 1–4)</h2>
+        <div class="group-summary-stats" id="group-summary-stats-attendance"></div>
+        <div class="tier-pyramids" id="tier-pyramids-attendance"></div>
+      </div>
+
+      <div class="group-summary hidden" id="group-summary-pbis" aria-labelledby="group-summary-pbis-title">
+        <h2 class="group-summary-title" id="group-summary-pbis-title">PBIS Strategies</h2>
+        <div class="pbis-summary">
+          <div class="pbis-block">
+            <h3 class="pbis-block-title">Top 3 Disruptive Behaviours</h3>
+            <div id="pbis-top-3-disruptive" class="pbis-top3-list"></div>
+          </div>
+          <div class="pbis-block">
+            <h3 class="pbis-block-title">Strategies for each top behaviour</h3>
+            <div id="pbis-strategies-by-behaviour" class="pbis-strategies-by-behaviour"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="executive-briefing-print-root" class="executive-briefing-print" hidden aria-hidden="true"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,33 @@
+# Dependencies / build
+node_modules/
+.venv/
+__pycache__/
+*.pyc
+.env
+.env.*
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+
+# Local data — never commit student CSVs or exports
+*.csv
+*.xlsx
+*.xls
+*.doc
+*.docx
+
+# Unrelated local projects in this workspace
+lesson-planner/
+make-me-a-unit/
+make-me-a-unit-static/
+src/
+requirements-lesson-planner.txt
+
+# Temp / scratch
+_*.js
+*.tmp
+*.log
