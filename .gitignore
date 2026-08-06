@@ -31,3 +31,12 @@ requirements-lesson-planner.txt
 _*.js
 *.tmp
 *.log
+
+# App-generated exports — these images and documents contain student names,
+# suspension counts and support-plan gaps. Never commit them.
+*.png
+*.jpg
+*.jpeg
+*.pdf
+Action_Brief_*
+Weekly_*

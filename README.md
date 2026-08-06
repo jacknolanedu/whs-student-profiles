@@ -42,3 +42,12 @@ All of these are included in the breakdown cards and the "All records" table. Th
 3. Upload a CSV, then search and select a student to view their profile and trends.
 
 Data stays in your browser and is not sent elsewhere.
+
+## Changes by mrdavearms
+
+### Stop generated reports being committed by accident
+The app exports briefings as `.png` and `.doc` files, and those images contain student
+names, suspension counts and which support plans a student is missing. The repository
+ignored spreadsheets and Word files but not images, so a report saved into this folder
+could have been published to a public repository without anyone noticing. Images and PDFs
+are now ignored too. Nothing had been committed — this is prevention, not a clean-up.
