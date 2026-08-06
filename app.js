@@ -388,8 +388,27 @@ function getActiveData() {
   }
 
   function createChart(canvasOrCtx, config) {
+    // If the Chart.js CDN is blocked by the school network, fail soft. Without this
+    // guard the thrown ReferenceError aborted selectStudent partway, leaving the
+    // heatmap, PBIS, attendance and wandering sections unrendered with no explanation.
+    if (typeof Chart === "undefined") {
+      console.warn("Chart library unavailable — chart not rendered.");
+      return null;
+    }
     destroyChartOnCanvas(canvasOrCtx);
     return new Chart(canvasOrCtx, config);
+  }
+
+  /** Destroy a list of charts without letting one failure leak the rest. */
+  function destroyAll(list) {
+    (list || []).forEach((c) => {
+      if (!c || typeof c.destroy !== "function") return;
+      try {
+        c.destroy();
+      } catch (err) {
+        /* stale chart instance */
+      }
+    });
   }
 
   /** Strip invisible / non-breaking whitespace, lowercase, trim — base cross-file match key. */
@@ -3741,7 +3760,7 @@ function getActiveData() {
   }
 
   function destroyCharts() {
-    chartInstances.forEach((c) => c.destroy());
+    destroyAll(chartInstances);
     chartInstances = [];
     supportMetricsChartInstance = null;
     behaviorMetricsChartInstance = null;
@@ -6240,7 +6259,7 @@ function getActiveData() {
   }
 
   function destroySchoolMacroAnalytics() {
-    schoolMacroChartInstances.forEach((chart) => chart.destroy());
+    destroyAll(schoolMacroChartInstances);
     schoolMacroChartInstances = [];
   }
 
@@ -7192,8 +7211,17 @@ function getActiveData() {
     snapshotBulletinChartInstances = [];
   }
 
+  let exportModalEscHandler = null;
+
   function closeExportModal() {
     destroySnapshotBulletinCharts();
+    // The Escape listener used to remove itself only on the Escape path, so closing via
+    // the × button, a backdrop click or the Close action left one attached to document
+    // for good — one more on every open/close cycle.
+    if (exportModalEscHandler) {
+      document.removeEventListener("keydown", exportModalEscHandler);
+      exportModalEscHandler = null;
+    }
     const backdrop = document.getElementById("whs-export-modal-backdrop");
     if (backdrop) backdrop.remove();
   }
@@ -7237,12 +7265,10 @@ function getActiveData() {
       if (event.target === backdrop) closeExportModal();
     });
     backdrop.querySelector("[data-export-close]").addEventListener("click", closeExportModal);
-    document.addEventListener("keydown", function onEsc(event) {
-      if (event.key === "Escape") {
-        closeExportModal();
-        document.removeEventListener("keydown", onEsc);
-      }
-    });
+    exportModalEscHandler = function onEsc(event) {
+      if (event.key === "Escape") closeExportModal();
+    };
+    document.addEventListener("keydown", exportModalEscHandler);
     return backdrop;
   }
 
@@ -8878,7 +8904,7 @@ function getActiveData() {
   }
 
   function destroyHomeroomCharts() {
-    homeroomChartInstances.forEach((chart) => chart.destroy());
+    destroyAll(homeroomChartInstances);
     homeroomChartInstances = [];
   }
 
@@ -9027,7 +9053,7 @@ function getActiveData() {
   }
 
   function destroySuspensionsCharts() {
-    suspensionsChartInstances.forEach((chart) => chart.destroy());
+    destroyAll(suspensionsChartInstances);
     suspensionsChartInstances = [];
   }
 
@@ -9298,7 +9324,7 @@ function getActiveData() {
       macroWanderingChartInstance.destroy();
       macroWanderingChartInstance = null;
     }
-    forensicChartInstances.forEach((c) => c.destroy());
+    destroyAll(forensicChartInstances);
     forensicChartInstances = [];
   }
 

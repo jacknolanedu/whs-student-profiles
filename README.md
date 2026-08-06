@@ -45,6 +45,14 @@ Data stays in your browser and is not sent elsewhere.
 
 ## Changes by mrdavearms
 
+### Keep student profiles working when the charting library is blocked
+The charts are loaded from an internet address. If a school network blocks it, the app
+used to stop building the student profile part way through, so the heatmap, PBIS
+strategies, attendance and wandering sections never appeared and nothing explained why.
+The profile now renders in full and only the charts are missing. Also fixed: the export
+window left a keyboard shortcut listening after it was closed with the X button, adding
+another one every time it was opened.
+
 ### Stop the top tabs being cut off in a smaller window
 The row of nine tabs across the top could not fit on one line in anything narrower than a
 wide desktop, and it neither wrapped nor scrolled — so the tabs on the right, including
