@@ -45,6 +45,14 @@ Data stays in your browser and is not sent elsewhere.
 
 ## Changes by mrdavearms
 
+### Stop the top tabs being cut off in a smaller window
+The row of nine tabs across the top could not fit on one line in anything narrower than a
+wide desktop, and it neither wrapped nor scrolled — so the tabs on the right, including
+"Individual Profiles", were simply cut off and could not be clicked. They now wrap onto a
+second line. A related fix: the main panel reserved a fixed amount of space for the header
+that did not match the real header height, which forced a scrollbar onto every page even
+when there was nothing to scroll.
+
 ### Read dates correctly after a file has been opened in Excel
 Opening a Compass export in Excel and saving it changes how dates are written — for
 example "12/03/2026, 9:15". The app did not recognise that form and fell back to reading

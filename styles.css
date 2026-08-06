@@ -40,7 +40,13 @@ body {
   line-height: 1.5;
   color: var(--text);
   background: var(--bg);
+  /* Column flex so .main can simply fill the remaining height. The old
+     min-height: calc(100vh - 80px) on .main subtracted a fixed 80px that did not
+     match the real header + sticky nav height, guaranteeing a scrollbar on a
+     768px-tall laptop screen even with an empty page. */
   min-height: 100vh;
+  display: flex;
+  flex-direction: column;
 }
 
 /* View visibility utility — JS toggles .hidden to swap panels */
@@ -85,7 +91,7 @@ body {
   max-width: 98vw;
   margin: 0 auto;
   padding: 16px;
-  min-height: calc(100vh - 80px);
+  flex: 1 1 auto;
   box-sizing: border-box;
 }
 
@@ -1725,6 +1731,7 @@ body {
 
 .view-toggle {
   display: flex;
+  flex-wrap: wrap;
   gap: 0;
   margin-bottom: 1rem;
   border: 1px solid var(--border);
@@ -1734,7 +1741,11 @@ body {
 }
 
 .view-toggle-btn {
-  flex: 1;
+  /* Nine tabs cannot fit on one row below roughly 1400px. They previously neither
+     wrapped nor scrolled inside an overflow:hidden container, so the right-hand tabs —
+     including "Individual Profiles" — were clipped out of reach in a smaller window. */
+  flex: 1 1 auto;
+  min-width: 8.5rem;
   padding: 0.6rem 1rem;
   font: inherit;
   font-size: 0.9rem;
