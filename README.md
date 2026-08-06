@@ -45,6 +45,16 @@ Data stays in your browser and is not sent elsewhere.
 
 ## Changes by mrdavearms
 
+### Read dates correctly after a file has been opened in Excel
+Opening a Compass export in Excel and saving it changes how dates are written — for
+example "12/03/2026, 9:15". The app did not recognise that form and fell back to reading
+it month-first, so an incident from 12 March was filed as 3 December: the wrong term, the
+wrong week, and missing from any filtered view. Those formats are now read day-first, and
+impossible dates such as a thirteenth month are rejected instead of quietly rolling over
+into the following year. Separately, an entry with a date but no time used to be recorded
+as happening at 9am, which made the first session of the day look busier than it really
+was; those entries now appear in the "no time recorded" row instead.
+
 ### Handle quotes and apostrophes in names and categories
 Text taken from the CSV was made safe for display, but not for the pop-up tooltips on the
 incident heatmap. A Chronicle category or a name containing a quotation mark could

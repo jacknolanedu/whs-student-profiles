@@ -4337,6 +4337,10 @@ function getActiveData() {
     let datePart = partsBySpace[0] || "";
     let timePart = partsBySpace[1] || "";
     if (partsBySpace.length >= 3 && /^(am|pm)$/i.test(partsBySpace[2])) timePart = timePart + " " + partsBySpace[2];
+    // Excel's en-AU short format writes "12/03/2026, 9:15" — the trailing comma used to
+    // defeat the anchored day-first pattern below and sent the value to the US-biased
+    // Date parser, filing a March incident in December. Dots are also a common separator.
+    datePart = datePart.replace(/,$/, "").replace(/\./g, "/");
     if (!timePart && datePart.indexOf("T") >= 0) {
       const byT = datePart.split("T");
       datePart = byT[0] || "";
@@ -4356,8 +4360,12 @@ function getActiveData() {
       let hour = 9, minute = 0;
       const tp = parseTimePart(timePart);
       if (tp) { hour = tp.hour; minute = tp.minute; }
-      const d = new Date(year, mm, dd, hour, minute, 0, 0);
-      if (!isNaN(d.getTime()) && d.getDate() === dd) return d;
+      // Reject impossible dates outright rather than letting them roll over into
+      // another month or year (e.g. 15/13/2026 silently became January 2027).
+      if (mm >= 0 && mm <= 11 && dd >= 1 && dd <= 31) {
+        const d = new Date(year, mm, dd, hour, minute, 0, 0);
+        if (!isNaN(d.getTime()) && d.getDate() === dd && d.getMonth() === mm) return d;
+      }
     }
     const matchMDY = datePart.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/);
     if (matchMDY) {
@@ -4368,11 +4376,27 @@ function getActiveData() {
       let hour = 9, minute = 0;
       const tp = parseTimePart(timePart);
       if (tp) { hour = tp.hour; minute = tp.minute; }
-      const d = new Date(year, mm, dd, hour, minute, 0, 0);
-      if (!isNaN(d.getTime())) return d;
+      // Same range guard as the day-first branch above. Without it an impossible
+      // day-first date simply fell through to here and rolled over into another year.
+      if (mm >= 0 && mm <= 11 && dd >= 1 && dd <= 31) {
+        const d = new Date(year, mm, dd, hour, minute, 0, 0);
+        if (!isNaN(d.getTime()) && d.getDate() === dd && d.getMonth() === mm) return d;
+      }
     }
     const d = new Date(s);
     return isNaN(d.getTime()) ? null : d;
+  }
+
+  /**
+   * Did this timestamp actually carry a time, or only a date?
+   * parseTimestampToDate defaults a missing time to 09:00, which put every date-only
+   * entry into the first session of the day and created a false Session 1 spike.
+   */
+  function timestampHasTimeComponent(val) {
+    if (val == null) return false;
+    const s = String(val).trim();
+    if (s === "") return false;
+    return /\d{1,2}:\d{2}/.test(s);
   }
 
   // ---------------------------------------------------------------------------
@@ -4541,6 +4565,9 @@ function getActiveData() {
   }
 
   function parseOccuredToDayAndPeriod(val) {
+    // A date with no time used to be defaulted to 09:00 and bucketed into the first
+    // session, producing a Session 1 spike that was purely an artefact of missing data.
+    if (!timestampHasTimeComponent(val)) return null;
     const d = parseTimestampToDate(val);
     if (!d) return null;
     const day = d.getDay();
@@ -9479,9 +9506,15 @@ function getActiveData() {
     const matrix = {};
     for (let day = 1; day <= 5; day++) matrix[day] = {};
     for (let day = 1; day <= 5; day++) for (let p = 0; p < HEATMAP_PERIODS.length; p++) matrix[day][p] = 0;
+    // Entries with no usable time are counted here rather than silently dropped.
+    // Both callers iterate days 1-5 explicitly, so this extra key is safe.
+    matrix.noTime = 0;
     entries.forEach((e) => {
       const parsed = parseOccuredToDayAndPeriod(e[occuredKey]);
-      if (!parsed) return;
+      if (!parsed) {
+        matrix.noTime += 1;
+        return;
+      }
       matrix[parsed.day][parsed.period] = (matrix[parsed.day][parsed.period] || 0) + 1;
     });
     return matrix;
@@ -9551,6 +9584,12 @@ function getActiveData() {
         table += "</tr>";
       }
       table += "</tbody></table>";
+      if (matrix.noTime > 0) {
+        table += "<p class=\"heatmap-empty\">" + matrix.noTime
+          + " entr" + (matrix.noTime === 1 ? "y has" : "ies have")
+          + " a date but no recorded time, so " + (matrix.noTime === 1 ? "it is" : "they are")
+          + " not shown above.</p>";
+      }
       heatmapEl.innerHTML = table;
       heatmapSection.classList.remove("hidden");
       return;
