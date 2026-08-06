@@ -45,6 +45,14 @@ Data stays in your browser and is not sent elsewhere.
 
 ## Changes by mrdavearms
 
+### Keep students with no incidents out of Tier 4
+Tier 4 was filled by taking the ten students with the highest count, whatever that count
+was. In a form group of ten or fewer that meant every student in the class was shown in
+the highest-need band — including students with no recorded incidents at all. Tier 4 now
+only includes students who actually have incidents, and the band is labelled "highest
+need" rather than "top 10" since it will often hold fewer than ten. Tier counts will
+change, and most class-level views will show far fewer Tier 4 students than before.
+
 ### Identify students by their own code, not a shared parent ID
 The app worked out which record belonged to which student by looking for a column whose
 name contained "id". In a Chronicle export the first such column is the parent ID — which

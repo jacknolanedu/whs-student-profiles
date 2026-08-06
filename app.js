@@ -2525,7 +2525,7 @@ function getActiveData() {
     return Math.sqrt(sq / arr.length);
   }
 
-  /** Assign students to Tier 1 (below avg), Tier 2 (around avg), Tier 3 (above avg), Tier 4 (top 10). getCount(student) returns the metric count for that student. */
+  /** Assign students to Tier 1 (below avg), Tier 2 (around avg), Tier 3 (above avg), Tier 4 (highest need — up to ten students, all with a non-zero count). getCount(student) returns the metric count for that student. */
   function computeTiers(studentsByName, getCount) {
     const withCount = studentsByName.map((s) => ({ name: s.name, count: getCount(s) }));
     const counts = withCount.map((x) => x.count);
@@ -2533,8 +2533,12 @@ function getActiveData() {
     const sd = stdDev(counts);
     const band = Math.max(sd * 0.25, 0.5);
     const sorted = [...withCount].sort((a, b) => b.count - a.count);
-    const tier4 = sorted.slice(0, 10);
-    const rest = sorted.slice(10);
+    // Tier 4 is the most-intensive-support band. A student with no recorded incidents
+    // must never appear in it — previously the top ten by rank were taken unconditionally,
+    // so in any cohort of ten or fewer every student landed here.
+    const tier4 = sorted.filter((x) => x.count > 0).slice(0, 10);
+    const inTier4 = new Set(tier4);
+    const rest = sorted.filter((x) => !inTier4.has(x));
     const tier1 = rest.filter((x) => x.count < avg - band);
     const tier2 = rest.filter((x) => x.count >= avg - band && x.count <= avg + band);
     const tier3 = rest.filter((x) => x.count > avg + band);
@@ -9740,7 +9744,7 @@ function getActiveData() {
             { label: "Minimal positive tracking", class: "tier-1", students: sortByCountDesc(tiers.tier1) },
           ]
           : [
-            { label: "Tier 4 (top 10)", class: "tier-4", students: sortByCountDesc(tiers.tier4) },
+            { label: "Tier 4 (highest need)", class: "tier-4", students: sortByCountDesc(tiers.tier4) },
             { label: "Tier 3 (above average)", class: "tier-3", students: sortByCountDesc(tiers.tier3) },
             { label: "Tier 2 (around average)", class: "tier-2", students: sortByCountDesc(tiers.tier2) },
             { label: "Tier 1 (below average)", class: "tier-1", students: sortByCountDesc(tiers.tier1) },
