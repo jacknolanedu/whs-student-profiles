@@ -2376,6 +2376,7 @@ function getActiveData() {
           const nameKey = findNameKey(headers);
           const nameColIndex = nameKey ? headers.indexOf(nameKey) : 0;
 
+          let skippedRows = 0;
           const grouped = new Map();
           const keys = headers.map((h) => (h != null ? String(h).trim() : ""));
           for (let i = 1; i < rows.length; i++) {
@@ -2383,7 +2384,7 @@ function getActiveData() {
               const row = rows[i];
               if (!row || !row.length) continue;
               const rawName = row[nameColIndex] != null ? String(row[nameColIndex]).trim() : "";
-              if (!rawName) continue;
+              if (!rawName) { skippedRows += 1; continue; }
               const mergeKey = normalizeNameForMerge(rawName);
               const entry = {};
               keys.forEach((k, j) => {
@@ -2402,6 +2403,7 @@ function getActiveData() {
               }
               grouped.get(mergeKey).entries.push(entry);
             } catch (rowErr) {
+              skippedRows += 1;
               console.warn("Skipping malformed Chronicle CSV row at index", i, rowErr);
             }
           }
@@ -2418,7 +2420,7 @@ function getActiveData() {
           });
           const schema = inferSchema(headers, rows, nameKey);
 
-          resolve({ studentsByName, schema });
+          resolve({ studentsByName, schema, skippedRows });
         } catch (err) {
           reject(err);
         }
@@ -2640,6 +2642,23 @@ function getActiveData() {
       ? `Loaded ${result.studentsByName.length} student(s) from behaviour data.${statusDetail}`
       : "No students found. Use a file with headers; first column or a column named like 'Name' is used for the student.";
     uploadStatusBehaviour.className = "upload-status " + (result.studentsByName.length ? "success" : "warning");
+    if (result.studentsByName.length) {
+      // "template" is included because inferSchema itself accepts /template|chronicle/,
+      // so omitting it would false-warn on a legitimate export whose category column is
+      // named "Template".
+      const categoryKey = result.schema && result.schema.primaryCategoryKey;
+      const looksLikeChronicle = categoryKey
+        && /chronicle|behaviour|behavior|template|type|category/i.test(String(categoryKey));
+      if (!looksLikeChronicle) {
+        uploadStatusBehaviour.textContent +=
+          " This does not look like a Chronicle behaviour export — no behaviour category column was found. Check you selected the right file.";
+        uploadStatusBehaviour.className = "upload-status warning";
+      }
+      if (result.skippedRows > 0) {
+        uploadStatusBehaviour.textContent += ` ${result.skippedRows} row(s) could not be read and were skipped.`;
+        uploadStatusBehaviour.className = "upload-status warning";
+      }
+    }
     refreshAfterDataLoad();
     // Audit: raw Chronicle template hits from the uploaded CSV (schema already applied).
     const templateCounts = computeParsedChronicleTemplateCounts(behaviourData);
@@ -2690,6 +2709,19 @@ function getActiveData() {
       ? `Loaded ${studentsByName.length} unique student(s) into master directory from attendance.`
       : "No students found. Use a file with headers; first column or a column named like 'Name' is used for the student.";
     uploadStatusAttendance.className = "upload-status " + (studentsByName.length ? "success" : "warning");
+    if (studentsByName.length) {
+      const keyMap = getAttendanceKeyMap(attendanceData.schema);
+      const hasAttendanceColumns = keyMap && (keyMap.prsnt || keyMap.run || keyMap.schlpercentage);
+      if (!hasAttendanceColumns) {
+        uploadStatusAttendance.textContent +=
+          " This does not look like an attendance export — no attendance columns were found. Check you selected the right file.";
+        uploadStatusAttendance.className = "upload-status warning";
+      }
+      if (result.skippedRows > 0) {
+        uploadStatusAttendance.textContent += ` ${result.skippedRows} row(s) could not be read and were skipped.`;
+        uploadStatusAttendance.className = "upload-status warning";
+      }
+    }
     refreshAfterDataLoad();
   }
 

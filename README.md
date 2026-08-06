@@ -45,6 +45,13 @@ Data stays in your browser and is not sent elsewhere.
 
 ## Changes by mrdavearms
 
+### Say something when the wrong file is uploaded
+Selecting the attendance file in the behaviour box — or the other way round — reported
+success and then showed a dashboard with no incidents on it, which looks exactly like a
+school with no behaviour records. The app now checks that the file has the columns it
+expects and says so plainly if it does not. It also tells you when rows in a file could
+not be read, instead of skipping them quietly.
+
 ### Make "clear saved tracking data" reachable, and quieten the debug output
 The wandering, attendance and engagement counters are saved in this browser and stay there
 indefinitely. The button to clear them was only reachable after loading a file, switching
