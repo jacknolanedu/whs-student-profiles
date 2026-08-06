@@ -45,6 +45,14 @@ Data stays in your browser and is not sent elsewhere.
 
 ## Changes by mrdavearms
 
+### Keep multi-line notes intact when reading a CSV
+When a teacher wrote an incident note across more than one line, the file reader treated
+each line as a separate record. The note was cut off at the first line break, and every
+column after it — including who logged the entry and its Chronicle ID — was silently
+emptied. In some files the leftover text even appeared as an extra "student" in the list.
+The reader now understands that a quoted note can span several lines, so the full note and
+the rest of the row are kept. Existing files will now show more complete notes than before.
+
 ### Stop generated reports being committed by accident
 The app exports briefings as `.png` and `.doc` files, and those images contain student
 names, suspension counts and which support plans a student is missing. The repository

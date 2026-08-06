@@ -2288,25 +2288,42 @@ function getActiveData() {
     return keys[0] || null;
   }
 
-  function parseCSVLine(line) {
-    const result = [];
-    let current = "";
+  /**
+   * Parse a whole CSV document into rows of fields.
+   * Quote state is tracked across newlines, so a quoted field may contain line
+   * breaks — which Chronicle "Details" and "Overview" notes routinely do.
+   * Input must already have \r\n and \r normalised to \n.
+   */
+  function parseCSVRows(text) {
+    const rows = [];
+    let row = [];
+    let field = "";
     let inQuotes = false;
-    for (let i = 0; i < line.length; i++) {
-      const c = line[i];
-      if (c === '"') {
-        if (inQuotes && line[i + 1] === '"') {
-          current += '"';
-          i++;
-        } else inQuotes = !inQuotes;
-      } else if (inQuotes) current += c;
-      else if (c === ",") {
-        result.push(current.trim());
-        current = "";
-      } else current += c;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (inQuotes) {
+        if (c === '"') {
+          if (text[i + 1] === '"') {
+            field += '"';
+            i++;
+          } else inQuotes = false;
+        } else field += c;
+      } else if (c === '"') {
+        inQuotes = true;
+      } else if (c === ",") {
+        row.push(field.trim());
+        field = "";
+      } else if (c === "\n") {
+        row.push(field.trim());
+        field = "";
+        rows.push(row);
+        row = [];
+      } else field += c;
     }
-    result.push(current.trim());
-    return result;
+    row.push(field.trim());
+    rows.push(row);
+    // Drop rows that are entirely empty (trailing newline, blank separator lines).
+    return rows.filter((r) => r.length > 1 || r[0] !== "");
   }
 
   function parseCSVFile(file) {
@@ -2315,8 +2332,7 @@ function getActiveData() {
       reader.onload = (e) => {
         try {
           const text = (e.target.result || "").replace(/\r\n/g, "\n").replace(/\r/g, "\n");
-          const lines = text.split("\n").filter((line) => line.length > 0);
-          const rows = lines.map((line) => parseCSVLine(line));
+          const rows = parseCSVRows(text);
           if (!rows.length) {
             resolve({ studentsByName: [], schema: null });
             return;
