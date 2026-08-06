@@ -45,6 +45,14 @@ Data stays in your browser and is not sent elsewhere.
 
 ## Changes by mrdavearms
 
+### Handle quotes and apostrophes in names and categories
+Text taken from the CSV was made safe for display, but not for the pop-up tooltips on the
+incident heatmap. A Chronicle category or a name containing a quotation mark could
+therefore break the tooltip and, in the worst case, add markup to the page that was never
+meant to be there. All values are now escaped consistently wherever they are used, using
+one shared helper instead of three slightly different ones. Names with apostrophes, such
+as O'Brien, display correctly.
+
 ### Keep students with no incidents out of Tier 4
 Tier 4 was filled by taking the ten students with the highest count, whatever that count
 was. In a form group of ten or fewer that meant every student in the class was shown in

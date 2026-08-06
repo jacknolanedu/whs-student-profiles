@@ -2710,10 +2710,20 @@ function getActiveData() {
     return name.slice(0, 2).toUpperCase();
   }
 
+  /**
+   * Escape a value for insertion into HTML — text or attribute.
+   * The previous DOM-based version did not escape quotes, which is fine in text but
+   * lets a quote in a Chronicle category break out of a title="…" attribute.
+   * Safe for every call site: this output is only ever interpolated into markup,
+   * never assigned to textContent, .value or setAttribute.
+   */
   function escapeHtml(s) {
-    const div = document.createElement("div");
-    div.textContent = s;
-    return div.innerHTML;
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
   }
 
   function renderStudentList(filter) {
@@ -8566,11 +8576,10 @@ function getActiveData() {
       return;
     }
 
-    const escapeAttr = (value) => String(value).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
     const bodyHtml = rows.map((row) => `
       <tr>
         <th scope="row" class="col-name">
-          <button type="button" class="tier-name-btn leadership-student-link" data-student-name="${escapeAttr(row.studentName)}">${escapeHtml(row.studentName)}</button>
+          <button type="button" class="tier-name-btn leadership-student-link" data-student-name="${escapeHtml(row.studentName)}">${escapeHtml(row.studentName)}</button>
         </th>
         <td class="action-centre-metric-cell" title="Disruptive + Unsafe incident counts (Behavioural Analysis formula)">
           <span class="action-centre-metric-primary">${row.behaviorCounts.total}</span>
@@ -9668,7 +9677,6 @@ function getActiveData() {
 
   function renderGroupSummary() {
     const contextualData = getActiveData();
-    const escapeAttr = (s) => String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 
     if (contextualData.length === 0) {
       if (groupSummaryStatsBehaviourEl) groupSummaryStatsBehaviourEl.innerHTML = "";
@@ -9754,7 +9762,7 @@ function getActiveData() {
         rows.forEach((row) => {
           const count = row.students.length;
           const namesHtml = count
-            ? row.students.map((x) => `<button type="button" class="tier-name-btn" data-student-name="${escapeAttr(x.name)}">${escapeHtml(x.name)} <span class="tier-name-count">(${x.count})</span></button>`).join("")
+            ? row.students.map((x) => `<button type="button" class="tier-name-btn" data-student-name="${escapeHtml(x.name)}">${escapeHtml(x.name)} <span class="tier-name-count">(${x.count})</span></button>`).join("")
             : "<span class=\"tier-empty\">—</span>";
           const minH = totalStudents > 0 ? Math.max(60, 50 + Math.round((count / totalStudents) * 220)) : 80;
           html += `<div class="tier-band ${row.class}" data-count="${count}" style="--tier-count: ${count}; min-height: ${minH}px"><div class="tier-band-inner"><span class="tier-band-label">${escapeHtml(row.label)} <span class="tier-band-n">(${count})</span></span><div class="tier-band-names">${namesHtml}</div></div></div>`;
@@ -9787,7 +9795,7 @@ function getActiveData() {
       const lowRunStudents = getAttendanceLowRunStudents(scopedAttendanceStudents, attKeyMap);
       let attHtml = "";
       if (lowRunStudents.length > 0) {
-        const lowRunNamesHtml = lowRunStudents.map((x) => `<button type="button" class="tier-name-btn" data-student-name="${escapeAttr(x.name)}">${escapeHtml(x.name)} <span class="tier-name-count">(Run: ${escapeHtml(x.run)})</span></button>`).join("");
+        const lowRunNamesHtml = lowRunStudents.map((x) => `<button type="button" class="tier-name-btn" data-student-name="${escapeHtml(x.name)}">${escapeHtml(x.name)} <span class="tier-name-count">(Run: ${escapeHtml(x.run)})</span></button>`).join("");
         attHtml += `<div class="tier-pyramid-block attendance-flagged-block"><h3 class="tier-pyramid-title">Students not enrolled in classes (Run &lt; 10)</h3><p class="tier-pyramid-mean">These students have a Run (Classes Run) value less than 10 and are flagged as not enrolled in classes.</p><div class="tier-band-names tier-band-names-flagged">${lowRunNamesHtml}</div></div>`;
       }
       const attendanceTiers = computeAttendanceTiersByPercentage(scopedAttendanceStudents, attKeyMap);
@@ -9802,7 +9810,7 @@ function getActiveData() {
       attRows.forEach((row) => {
         const count = row.students.length;
         const namesHtml = count
-          ? row.students.map((x) => `<button type="button" class="tier-name-btn" data-student-name="${escapeAttr(x.name)}">${escapeHtml(x.name)} <span class="tier-name-count">(${typeof x.pct === "number" ? x.pct.toFixed(1) + "%" : x.pct})</span></button>`).join("")
+          ? row.students.map((x) => `<button type="button" class="tier-name-btn" data-student-name="${escapeHtml(x.name)}">${escapeHtml(x.name)} <span class="tier-name-count">(${typeof x.pct === "number" ? x.pct.toFixed(1) + "%" : x.pct})</span></button>`).join("")
           : "<span class=\"tier-empty\">—</span>";
         const minH = totalAtt > 0 ? Math.max(60, 50 + Math.round((count / totalAtt) * 220)) : 80;
         attHtml += `<div class="tier-band ${row.class}" data-count="${count}" style="--tier-count: ${count}; min-height: ${minH}px"><div class="tier-band-inner"><span class="tier-band-label">${escapeHtml(row.label)} <span class="tier-band-n">(${count})</span></span><div class="tier-band-names">${namesHtml}</div></div></div>`;
