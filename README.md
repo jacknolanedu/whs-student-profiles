@@ -45,6 +45,16 @@ Data stays in your browser and is not sent elsewhere.
 
 ## Changes by mrdavearms
 
+### Identify students by their own code, not a shared parent ID
+The app worked out which record belonged to which student by looking for a column whose
+name contained "id". In a Chronicle export the first such column is the parent ID — which
+brothers and sisters at the school share. Two siblings were therefore treated as one
+student: one of them disappeared from the student list entirely, and the other's profile
+showed their sibling's incidents under the wrong name, year level and form group. The app
+now uses the student's own Display Code, and warns rather than merging if two different
+names ever share an identifier. If you have drawn conclusions about a student who has a
+sibling at the school, please re-check them against a fresh load.
+
 ### Keep multi-line notes intact when reading a CSV
 When a teacher wrote an incident note across more than one line, the file reader treated
 each line as a separate record. The note was cut off at the first line break, and every

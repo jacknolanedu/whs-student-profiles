@@ -348,7 +348,10 @@ function getActiveData() {
   let suspensionsChartInstances = [];
 
   const COMPASS_COLUMN_CANDIDATES = {
-    studentId: ["student id", "student code", "id"],
+    // "display code" is Chronicle's per-student identifier. A bare "id" is NOT listed
+    // here on purpose: it substring-matches "ParentId", which siblings share, and that
+    // merged siblings into a single profile.
+    studentId: ["display code", "displaycode", "student id", "studentid", "student code", "studentcode"],
     yearLevel: ["year level", "year", "yearlevel"],
     classGroup: ["form", "class group", "class", "home group", "form group", "homeroom"],
   };
@@ -914,8 +917,18 @@ function getActiveData() {
       const key = getStudentMergeKey(student);
       const existing = byKey.get(key);
       if (existing) {
-        if (student.behaviourEntries.length) existing.behaviourEntries = student.behaviourEntries;
-        if (student.attendanceEntries.length) existing.attendanceEntries = student.attendanceEntries;
+        if (normalizeNameForMerge(existing.name) !== normalizeNameForMerge(student.name)) {
+          console.warn("Two different names share a student key — keeping them separate:",
+            existing.name, "/", student.name);
+          byKey.set(key + "::" + normalizeNameForMerge(student.name), student);
+          return;
+        }
+        if (student.behaviourEntries.length) {
+          existing.behaviourEntries = (existing.behaviourEntries || []).concat(student.behaviourEntries);
+        }
+        if (student.attendanceEntries.length) {
+          existing.attendanceEntries = (existing.attendanceEntries || []).concat(student.attendanceEntries);
+        }
         existing.name = pickPreferredStudentDisplayName(existing.name, student.name);
         mergeStudentMeta(existing, student);
       } else {
@@ -2281,7 +2294,9 @@ function getActiveData() {
   function findNameKey(headers) {
     const keys = headers.map((h) => (h != null ? String(h).trim() : ""));
     const normal = keys.map(normalizeHeader);
-    const namePattern = /^(student\s*)?name|student|learner|pupil$/;
+    // Each alternative is anchored. The previous pattern left "student" unanchored, so a
+    // "Student Id" column ahead of "Student Name" was chosen as the student's name.
+    const namePattern = /^((student|learner|pupil)\s*)?(full\s*)?name$|^(student|learner|pupil)$/;
     for (let i = 0; i < keys.length; i++) {
       if (keys[i] && namePattern.test(normal[i])) return keys[i];
     }
