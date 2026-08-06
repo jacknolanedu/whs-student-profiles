@@ -182,6 +182,7 @@ function getActiveData() {
   const operationalDataTablist = document.getElementById("operational-data-tablist");
   const operationalTabPanels = document.getElementById("operational-tab-panels");
   const btnOperationalStartOver = document.getElementById("btn-operational-start-over");
+  const btnClearTrackingData = document.getElementById("btn-clear-tracking-data");
   const attendanceTierMatrixEl = document.getElementById("attendance-tier-matrix");
   const engagementTierMatrixEl = document.getElementById("engagement-tier-matrix");
   const wanderingTierMatrixEl = document.getElementById("wandering-tier-matrix");
@@ -2643,7 +2644,6 @@ function getActiveData() {
     // Audit: raw Chronicle template hits from the uploaded CSV (schema already applied).
     const templateCounts = computeParsedChronicleTemplateCounts(behaviourData);
     schoolChronicleTemplateCounts = templateCounts;
-    console.log("Parsed Chronicle Totals:", templateCounts);
   }
 
   function setAttendanceResult(result) {
@@ -3500,6 +3500,21 @@ function getActiveData() {
         const confirmed = window.confirm("Reset all operational tracking counters for every student in this browser?");
         if (!confirmed) return;
         clearAllOperationalTrackingData();
+      });
+    }
+
+    // The button above sits behind three gates — a file must be loaded, the Wandering
+    // Tiers view must be open, and a student must be selected — so somebody clearing a
+    // shared computer could not reach it at all. This one is always visible.
+    if (btnClearTrackingData) {
+      btnClearTrackingData.addEventListener("click", () => {
+        const confirmed = window.confirm("Clear all saved tracking counters from this browser?");
+        if (!confirmed) return;
+        clearAllOperationalTrackingData();
+        btnClearTrackingData.textContent = "Saved tracking data cleared";
+        window.setTimeout(() => {
+          btnClearTrackingData.textContent = "Clear saved tracking data";
+        }, 2500);
       });
     }
   }
@@ -4565,7 +4580,7 @@ function getActiveData() {
       return (students || []).map((student) => applyGlobalDocumentCompliance(normalizeStudentRecord(student)));
     }
 
-    return (students || []).map((student) => {
+    return (students || []).map((student, index) => {
       try {
         const normalized = normalizeStudentRecord(student);
         const filteredEntries = (student.behaviourEntries || []).filter((entry) =>
@@ -4577,7 +4592,7 @@ function getActiveData() {
           attendanceEntries: normalized.attendanceEntries || [],
         }));
       } catch (err) {
-        console.warn("Timeframe filter failed for student:", student && student.name, err);
+        console.warn("Timeframe filter failed for student at index", index, err);
         return applyGlobalDocumentCompliance(normalizeStudentRecord(student));
       }
     });
@@ -5201,7 +5216,7 @@ function getActiveData() {
       }
       applyBehaviourMetricsToStudent(record);
     } catch (err) {
-      console.warn("Compliance processing failed for student record:", record.name, err);
+      console.warn("Compliance processing failed for a student record:", err);
       resetStudentTrackingKeys(record);
     }
     return record;

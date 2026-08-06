@@ -45,6 +45,14 @@ Data stays in your browser and is not sent elsewhere.
 
 ## Changes by mrdavearms
 
+### Make "clear saved tracking data" reachable, and quieten the debug output
+The wandering, attendance and engagement counters are saved in this browser and stay there
+indefinitely. The button to clear them was only reachable after loading a file, switching
+to the Wandering Tiers view and picking a student — so anyone wanting to wipe a shared
+staff computer before handing it over could not get to it at all. There is now a clear
+button in the sidebar that always works. Leftover debugging output that printed on every
+upload has been removed, and two internal warnings no longer include student names.
+
 ### Keep student profiles working when the charting library is blocked
 The charts are loaded from an internet address. If a school network blocks it, the app
 used to stop building the student profile part way through, so the heatmap, PBIS
